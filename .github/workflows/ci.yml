@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linting
+        run: npm run lint
+
+      - name: Run type checking
+        run: npm run type-check
+
+      - name: Run tests
+        run: npm test -- --passWithNoTests
+
+      - name: Build
+        run: npm run build
+
+      - name: Validate .env.example
+        run: |
+          required_keys=("NEXT_PUBLIC_API_URL" "NEXT_PUBLIC_EVOLUTION_URL")
+          for key in "${required_keys[@]}"; do
+            if ! grep -q "^$key=" .env.example; then
+              echo "Missing required key: $key"
+              exit 1
+            fi
+          done
+          echo "All required keys present in .env.example"
